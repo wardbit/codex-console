@@ -108,7 +108,8 @@ def start_webui():
     }
 
     logger = logging.getLogger(__name__)
-    logger.info(f"Web UI 已就位，请走这边: http://{settings.webui_host}:{settings.webui_port}")
+    browser_host = "127.0.0.1" if settings.webui_host == "0.0.0.0" else settings.webui_host
+    logger.info(f"Web UI 已就位，请走这边: http://{browser_host}:{settings.webui_port}")
     logger.info(f"调试模式: {settings.debug}")
 
     # 启动服务器

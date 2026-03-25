@@ -177,7 +177,7 @@ def create_app() -> FastAPI:
         """账号管理页面"""
         if not _is_authenticated(request):
             return _redirect_to_login(request)
-        return templates.TemplateResponse("accounts.html", {"request": request})
+        return _render_template(request, "accounts.html")
 
     @app.get("/email-services", response_class=HTMLResponse)
     async def email_services_page(request: Request):
@@ -196,7 +196,9 @@ def create_app() -> FastAPI:
     @app.get("/payment", response_class=HTMLResponse)
     async def payment_page(request: Request):
         """支付页面"""
-        return templates.TemplateResponse("payment.html", {"request": request})
+        if not _is_authenticated(request):
+            return _redirect_to_login(request)
+        return _render_template(request, "payment.html")
 
     @app.on_event("startup")
     async def startup_event():
