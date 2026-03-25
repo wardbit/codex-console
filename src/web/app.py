@@ -92,6 +92,22 @@ def create_app() -> FastAPI:
     templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
     templates.env.globals["static_version"] = _build_static_asset_version(STATIC_DIR)
 
+    def _render_template(
+        request: Request,
+        template_name: str,
+        context: Optional[dict] = None,
+        status_code: int = 200,
+    ) -> HTMLResponse:
+        merged_context = {"request": request}
+        if context:
+            merged_context.update(context)
+        return templates.TemplateResponse(
+            request,
+            template_name,
+            merged_context,
+            status_code=status_code,
+        )
+
     def _auth_token(password: str) -> str:
         secret = get_settings().webui_secret_key.get_secret_value().encode("utf-8")
         return hmac.new(secret, password.encode("utf-8"), hashlib.sha256).hexdigest()
@@ -107,20 +123,18 @@ def create_app() -> FastAPI:
     @app.get("/login", response_class=HTMLResponse)
     async def login_page(request: Request, next: Optional[str] = "/"):
         """登录页面"""
-        return templates.TemplateResponse(
-            "login.html",
-            {"request": request, "error": "", "next": next or "/"}
-        )
+        return _render_template(request, "login.html", {"error": "", "next": next or "/"})
 
     @app.post("/login")
     async def login_submit(request: Request, password: str = Form(...), next: Optional[str] = "/"):
         """处理登录提交"""
         expected = get_settings().webui_access_password.get_secret_value()
         if not secrets.compare_digest(password, expected):
-            return templates.TemplateResponse(
+            return _render_template(
+                request,
                 "login.html",
-                {"request": request, "error": "密码错误", "next": next or "/"},
-                status_code=401
+                {"error": "密码错误", "next": next or "/"},
+                status_code=401,
             )
 
         response = RedirectResponse(url=next or "/", status_code=302)
@@ -139,33 +153,33 @@ def create_app() -> FastAPI:
         """首页 - 注册页面"""
         if not _is_authenticated(request):
             return _redirect_to_login(request)
-        return templates.TemplateResponse("index.html", {"request": request})
+        return _render_template(request, "index.html")
 
     @app.get("/accounts", response_class=HTMLResponse)
     async def accounts_page(request: Request):
         """账号管理页面"""
         if not _is_authenticated(request):
             return _redirect_to_login(request)
-        return templates.TemplateResponse("accounts.html", {"request": request})
+        return _render_template(request, "accounts.html")
 
     @app.get("/email-services", response_class=HTMLResponse)
     async def email_services_page(request: Request):
         """邮箱服务管理页面"""
         if not _is_authenticated(request):
             return _redirect_to_login(request)
-        return templates.TemplateResponse("email_services.html", {"request": request})
+        return _render_template(request, "email_services.html")
 
     @app.get("/settings", response_class=HTMLResponse)
     async def settings_page(request: Request):
         """设置页面"""
         if not _is_authenticated(request):
             return _redirect_to_login(request)
-        return templates.TemplateResponse("settings.html", {"request": request})
+        return _render_template(request, "settings.html")
 
     @app.get("/payment", response_class=HTMLResponse)
     async def payment_page(request: Request):
         """支付页面"""
-        return templates.TemplateResponse("payment.html", {"request": request})
+        return _render_template(request, "payment.html")
 
     @app.on_event("startup")
     async def startup_event():
